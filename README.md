@@ -33,8 +33,8 @@ sudo ./install.sh
 | **Normalisation** | Graylog pipeline rules turn raw logs into fields. They cover Windows Security events (NXLog JSON: `EventID`, `TargetUserName`, `IpAddress`, `LogonType` …), key=value firewall logs and switch syslog. They also fix a common firewall `level` field clash that silently stops indexing. |
 | **Investigation** | 10 Graylog dashboards (security overview, logons and accounts, admin and audit changes, firewall and remote access, threats, Windows fleet, logging health). There is also `nirikshak-who-was-on`, which shows who was logged on to a server at a given moment, straight from the archive. |
 | **Retention and evidence** | Raw logs are compressed daily and **never deleted automatically**. Index retention defaults to 10 years. A disk guard stops the search index from going read-only. |
-| **File access auditing** | Pulls TrueNAS SMB audit records over the API every 15 minutes: who read, wrote, deleted, renamed or changed permissions on which file. Nothing goes over syslog, so the network is never flooded. |
-| **Cloud audit trails** | Collectors for an endpoint-security cloud (EMS: endpoint events and inventory) and ShotGrid / Flow Production Tracking (production database changes). |
+| **NAS file access auditing** | Pulls the NAS's SMB audit records over its API every 15 minutes: who read, wrote, deleted, renamed or changed permissions on which file. Nothing goes over syslog, so the network is never flooded. |
+| **Web API logs** | Collectors that pull audit and event logs from cloud and web services over their APIs on a timer, for example an endpoint-security cloud (EMS: endpoint events and inventory). Nothing is exposed to the internet: the server only makes outbound HTTPS calls. |
 | **Health monitoring** | Grafana and Prometheus with SNMP (switches, firewall, NAS), windows_exporter (rolled out by GPO, machines found automatically) and the firewall's REST API (WAN links, VPN, licences). |
 | **Analyst tools** | A web log viewer, a TV wall status page, and a "what did this user do" search across all archives. |
 
@@ -55,7 +55,7 @@ flowchart LR
         DN[(Data Node<br/>OpenSearch)]
         PR[Prometheus]
         GF[Grafana :3000]
-        COL[Collectors<br/>TrueNAS / EMS / ShotGrid]
+        COL[Collectors<br/>NAS audit / web API logs]
         WEB[Analyst tools :8080-8082]
     end
     ARC[(NAS archive<br/>ARCHIVE_DIR)]
@@ -120,7 +120,7 @@ sudo ./install.sh --dry-run                          # show every step, change n
 | `base` | rsyslog receiver, NAS archive, daily compression, mount check, disk warning |
 | `graylog` | MongoDB 8, Graylog 7.1 server + data node, then the preset (inputs, pipeline, alerts, dashboards, retention, disk guard) |
 | `grafana` | Grafana, Prometheus, node/SNMP exporters, firewall API exporter, Windows discovery, dashboards |
-| `collectors` | TrueNAS file audit, EMS Cloud and ShotGrid collectors. Each stays off until it is configured. |
+| `collectors` | NAS file audit and web API log collectors. Each stays off until it is configured. |
 | `web` | Log viewer (:8080), TV dashboard (:8081), user search (:8082) |
 | `tools` | `nirikshak-who-was-on`, `nirikshak-move-to-nas`, and the Windows/Linux client scripts |
 
@@ -158,7 +158,7 @@ sudo -E nirikshak-graylog-preset --only alert --test-email
 sudo -E nirikshak-graylog-preset --only pipeline,alert   # after changing settings
 sudo -E nirikshak-grafana-setup --only dashboards,check
 sudo nirikshak-who-was-on dc01 "2026-01-31 22:10"        # who was logged on, from the archive
-sudo nirikshak-truenas-audit --probe                     # TrueNAS audit API login + counts
+sudo nirikshak-truenas-audit --probe                     # NAS audit API login + counts
 ```
 
 After you edit `/etc/nirikshak/nirikshak.conf`, run `sudo ./install.sh` again. It only changes what differs.
@@ -182,7 +182,7 @@ After you edit `/etc/nirikshak/nirikshak.conf`, run `sudo ./install.sh` again. I
 | [Alerts](docs/alerts.md) | What each alert means and how to test it |
 | [Windows audit policy](docs/windows-audit-policy.md) | The GPO settings the alerts need |
 | [Clients](docs/clients.md) | NXLog for Windows, windows_exporter GPO, Linux, firewall, switches |
-| [Collectors](docs/collectors.md) | TrueNAS SMB audit, EMS Cloud, ShotGrid |
+| [Collectors](docs/collectors.md) | NAS file audit, web API log collectors |
 | [Web tools](docs/web-tools.md) | Log viewer, TV dashboard, user search |
 | [Architecture](docs/architecture.md) | Data flow and design decisions |
 | [Troubleshooting](docs/troubleshooting.md) | Problems hit in production and their fixes |
@@ -206,6 +206,5 @@ To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 
 [MIT](LICENSE) © 2026 Venkata Sai Prasanna Manduva
 
-Graylog, Grafana, Prometheus, MongoDB, OpenSearch, TrueNAS and ShotGrid
-are trademarks of their respective owners. This project is not
+Graylog, Grafana, Prometheus, MongoDB and OpenSearch are trademarks of their respective owners. This project is not
 affiliated with or endorsed by any of them.
