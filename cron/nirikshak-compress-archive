@@ -1,0 +1,18 @@
+#!/bin/bash
+# Daily. Compress archive files older than a day.
+# Nothing is deleted unless ARCHIVE_RETAIN_DAYS is set above 0 in
+# /etc/nirikshak/nirikshak.conf (default 0 = keep until deleted by hand).
+# Text logs compress roughly 10:1.
+#
+# The -mtime +1 guard matters: compressing a file rsyslog still has open
+# would break its handle.
+[ -r /etc/nirikshak/nirikshak.conf ] && . /etc/nirikshak/nirikshak.conf
+ARCHIVE="${ARCHIVE_DIR:-/mnt/syslogs}"
+RETAIN_DAYS="${ARCHIVE_RETAIN_DAYS:-0}"
+mountpoint -q "$ARCHIVE" || exit 0
+
+find "$ARCHIVE" -name "*.log"    -mtime +1              -exec gzip -6 {} \; 2>/dev/null
+find "$ARCHIVE" -name "*.ndjson" -mtime +1              -exec gzip -6 {} \; 2>/dev/null
+if [ "$RETAIN_DAYS" -gt 0 ] 2>/dev/null; then
+    find "$ARCHIVE" -name "*.gz" -mtime +"$RETAIN_DAYS" -delete 2>/dev/null
+fi

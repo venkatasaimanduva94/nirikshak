@@ -1,0 +1,19 @@
+; ShotGrid (Flow Production Tracking) event collector settings.
+;   sudo cp sg-collector.ini.example /etc/nirikshak/sg-collector.ini
+;   sudo chmod 600 /etc/nirikshak/sg-collector.ini
+; The collector stays off until this file exists.
+
+[shotgrid]
+; Create a read-only script user under Admin > Scripts.
+server_url = https://CHANGEME.shotgrid.autodesk.com
+script_name = CHANGEME
+api_key = CHANGEME
+
+[alerts]
+; Optional email for bulk deletions etc. Omit the section to disable.
+enabled = false
+smtp_host = localhost
+smtp_port = 25
+from = shotgrid-alerts@example.com
+; Comma-separated.
+to = it-team@example.com

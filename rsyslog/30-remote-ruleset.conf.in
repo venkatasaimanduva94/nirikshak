@@ -1,0 +1,39 @@
+# Everything received over the network is handled here and nowhere else.
+#
+# Messages in a custom ruleset never enter the default rules, so they
+# cannot be written to /var/log/syslog. Without this, every remote message
+# was written twice - once to the archive and once locally - and the local
+# copy reached 126 GB before it filled the disk.
+#
+# The network inputs (UDP/TCP 514) are bound to this ruleset in
+# 10-nirikshak-inputs.conf. install.sh renders both files from these templates.
+
+template(name="NasFile" type="string"
+         string="@ARCHIVE_DIR@/%FROMHOST%/%$YEAR%-%$MONTH%-%$DAY%.log")
+
+ruleset(name="remote") {
+
+    # Disk-assisted queue so a storage outage does not lose messages.
+    # The size cap matters: without it a long outage spools to local disk
+    # without limit, which is the failure this file exists to prevent.
+    action(type="omfile"
+           dynaFile="NasFile"
+           dynaFileCacheSize="64"
+           queue.type="LinkedList"
+           queue.filename="nasq"
+           queue.maxDiskSpace="2g"
+           queue.size="100000"
+           queue.highWatermark="80000"
+           queue.lowWatermark="20000"
+           queue.discardMark="95000"
+           queue.discardSeverity="6"
+           queue.saveOnShutdown="on"
+           action.resumeRetryCount="-1"
+           action.resumeInterval="30")
+
+    # Forward to the search index.
+    action(type="omfwd"
+           target="127.0.0.1" port="@GRAYLOG_SYSLOG_PORT@" protocol="udp"
+           action.resumeRetryCount="10"
+           action.resumeInterval="10")
+}

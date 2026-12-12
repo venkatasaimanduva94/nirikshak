@@ -1,0 +1,11 @@
+#!/bin/bash
+# Hourly. The disk filled twice with no warning before it broke things.
+[ -r /etc/nirikshak/nirikshak.conf ] && . /etc/nirikshak/nirikshak.conf
+THRESHOLD="${DISK_WARN_PERCENT:-80}"
+ALERT_TO="${ALERT_TO:-}"
+
+USED=$(df -h / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
+if [ "$USED" -gt "$THRESHOLD" ] && [ -n "$ALERT_TO" ]; then
+    echo "Root filesystem at ${USED}% on $(hostname)" \
+      | mail -s "Disk warning: $(hostname) at ${USED}%" "${ALERT_TO//,/ }"
+fi

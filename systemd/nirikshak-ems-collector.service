@@ -1,0 +1,11 @@
+[Unit]
+Description=nirikshak: FortiClient EMS Cloud collector
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/nirikshak/ems-collector.ini
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/nirikshak/nirikshak.conf
+ExecStart=/usr/bin/python3 /opt/nirikshak/collectors/ems-collector.py
+Nice=10

@@ -1,0 +1,12 @@
+# real settings and keys - never commit
+nirikshak.conf
+*.ini
+!*.ini.example
+*.key
+*.pem
+.env
+
+# build output
+dist/
+__pycache__/
+*.pyc

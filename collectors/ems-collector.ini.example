@@ -1,0 +1,9 @@
+; FortiClient EMS Cloud collector settings.
+;   sudo cp ems-collector.ini.example /etc/nirikshak/ems-collector.ini
+;   sudo chmod 600 /etc/nirikshak/ems-collector.ini
+; The collector stays off until this file exists.
+
+[ems]
+; FortiCloud API access key and the account it belongs to.
+access_key = CHANGEME
+account_email = CHANGEME

@@ -1,0 +1,10 @@
+[Unit]
+Description=nirikshak: run the ShotGrid event collector every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,4 @@
+- [ ] `make lint test` passes
+- [ ] No site-specific values (hosts, IPs, names) in code - settings go in `config/nirikshak.conf.example`
+- [ ] Re-running the changed script is safe
+- [ ] Docs updated (`docs/`, `CHANGELOG.md`)

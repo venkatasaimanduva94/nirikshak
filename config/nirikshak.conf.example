@@ -1,0 +1,104 @@
+# nirikshak site settings
+# ---------------------------------------------------------------------------
+# install.sh copies this to /etc/nirikshak/nirikshak.conf (mode 600) and
+# asks for the values marked [ask]. Every script reads this file; a variable
+# set in the environment wins for that one run:
+#     ALERT_TO=me@example.com sudo -E nirikshak-graylog-preset --only alert
+#
+# Format: KEY=value, one per line, comments on their own lines only.
+# Quote values that contain spaces. The file is also read by bash and
+# systemd, so no spaces around "=" and no comments after a value.
+
+# ---- general --------------------------------------------------------------
+# [ask] shown in dashboard titles and email footers
+ORG_NAME="Nirikshak"
+# [ask] this server's LAN IP (empty = auto-detect)
+SERVER_IP=
+# e.g. Europe/London (empty = this server's time zone)
+TIMEZONE=
+# [ask] DNS suffix of your Windows machines
+AD_DOMAIN=example.local
+
+# ---- log archive (flat files, the long-term copy) -------------------------
+# [ask] must be a mounted share (NFS/CIFS) or disk
+ARCHIVE_DIR=/mnt/syslogs
+# 0 = never delete; >0 = delete .gz files older than this
+ARCHIVE_RETAIN_DAYS=0
+# optional: host:/export - install.sh adds the fstab line
+ARCHIVE_NFS=
+# devices send syslog here (UDP and TCP)
+SYSLOG_PORT=514
+# rsyslog forwards to this Graylog input (localhost)
+GRAYLOG_SYSLOG_PORT=5140
+
+# ---- Graylog / OpenSearch -------------------------------------------------
+# Graylog index retention (3650 = keep until deleted by hand)
+RETENTION_DAYS=3650
+# where the Graylog data node keeps its indices
+OS_MOUNT=/srv/opensearch
+# disk guard: delete oldest index above this % used...
+GUARD_HIGH=80
+# ...until below this %
+GUARD_LOW=75
+# root disk warning email (hourly cron)
+DISK_WARN_PERCENT=80
+
+# ---- email ----------------------------------------------------------------
+# [ask] mail relay
+SMTP_HOST=localhost
+SMTP_PORT=25
+# [ask]
+SMTP_FROM=graylog@example.com
+# empty = relay without login
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_STARTTLS=false
+SMTP_SSL=false
+# [ask] comma-separated recipients of security alerts
+ALERT_TO=
+# empty = SMTP_FROM
+ALERT_FROM=
+
+# ---- Windows / Active Directory alerts ------------------------------------
+# Host names as they appear in Graylog's "source" field, without the domain.
+# [ask] domain controllers
+DC_HOSTS=dc01,dc02
+# servers whose every logon is emailed (empty = DC_HOSTS)
+LOGON_SERVERS=
+# IPs/subnets/PC names allowed to RDP to DCs, e.g. 10.0.60.0/24,ADMIN-PC1
+ADMIN_SOURCES=
+# (empty = "RDP to DC from Unknown Machine" alert is not created)
+# password resets on these accounts are emailed
+ADMIN_ACCOUNTS=Administrator
+# exact service account names (empty = names starting srv/svc/service/backup)
+SERVICE_ACCOUNTS=
+# interactive server logons in this window (local time) are emailed
+OFF_HOURS=22-7
+# your own admin groups, added to Domain Admins, Enterprise Admins, ...
+WATCH_GROUPS=
+
+# ---- FortiGate --------------------------------------------------------------
+# interface=label for each internet link, e.g. port16=ISP-A,port15=ISP-B
+WAN_LINKS=wan1=WAN1,wan2=WAN2
+# admin URL for the live API panels (empty = https://firewall.AD_DOMAIN)
+FORTIGATE_URL=
+
+# ---- Grafana / Prometheus -------------------------------------------------
+# Windows servers with windows_exporter (empty = DC_HOSTS); PCs are auto-discovered
+WINDOWS_SERVERS=
+# access switches, comma-separated host names or IPs
+SNMP_SWITCHES=
+# core switches
+SNMP_CORE=
+# FortiGate (SNMP)
+SNMP_FIREWALL=
+# NAS / Linux with UCD-SNMP
+SNMP_NAS=
+# uplink ports shown on the switch dashboard
+SWITCH_UPLINKS_REGEX="Ethernet1/(49|50)|Ethernet4/1"
+PROM_RETENTION=30d
+GRAFANA_ADMIN_EMAIL=admin@localhost
+
+# ---- NAS (optional: tools/move-to-nas.sh moves the Graylog index to NFS) ----
+NAS_HOST=
+NAS_NFS_SHARE=

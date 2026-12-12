@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q shellcheck
+      - name: Lint
+        run: make lint
+      - name: Tests (offline, installer dry run)
+        run: make test
+      - name: Secret scan
+        run: |
+          if git grep -nIE '(api_key|access_key|password|token)[[:space:]]*=[[:space:]]*[A-Za-z0-9+/_-]{16,}' -- ':!*.md' ':!*.example'; then
+            echo "possible secret committed"; exit 1
+          fi

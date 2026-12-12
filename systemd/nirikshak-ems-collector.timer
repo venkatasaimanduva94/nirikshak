@@ -1,0 +1,10 @@
+[Unit]
+Description=nirikshak: run the FortiClient EMS Cloud collector every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+# nirikshak: receive syslog from the network on UDP and TCP @SYSLOG_PORT@.
+# Everything received is handled by the "remote" ruleset (30-nirikshak-remote.conf)
+# and never reaches the local /var/log files.
+
+# Do not add a maxMessageSize setting here: on the original deployment it
+# stopped the archive writes. Long Windows events are split by rsyslog, which
+# is why the archive path uses %FROMHOST% and not %HOSTNAME%.
+
+module(load="imudp")
+module(load="imtcp")
+input(type="imudp" port="@SYSLOG_PORT@" ruleset="remote")
+input(type="imtcp" port="@SYSLOG_PORT@" ruleset="remote")

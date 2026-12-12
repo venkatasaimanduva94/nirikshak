@@ -1,0 +1,11 @@
+[Unit]
+Description=nirikshak: ShotGrid event collector
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/nirikshak/sg-collector.ini
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/nirikshak/nirikshak.conf
+ExecStart=/usr/bin/python3 /opt/nirikshak/collectors/sg-collector.py
+Nice=10

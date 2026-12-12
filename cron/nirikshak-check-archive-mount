@@ -1,0 +1,6 @@
+#!/bin/bash
+# Hourly. A silently dropped mount turns a brief network fault into a full
+# local disk, because writes fall back to the host filesystem.
+[ -r /etc/nirikshak/nirikshak.conf ] && . /etc/nirikshak/nirikshak.conf
+ARCHIVE="${ARCHIVE_DIR:-/mnt/syslogs}"
+mountpoint -q "$ARCHIVE" || mount "$ARCHIVE"

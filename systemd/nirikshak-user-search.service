@@ -1,0 +1,21 @@
+[Unit]
+Description=nirikshak: user activity search (port 8082)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nirikshak
+Group=nirikshak
+EnvironmentFile=-/etc/nirikshak/nirikshak.conf
+ExecStart=/usr/bin/gunicorn --workers 2 --timeout 90 --bind 0.0.0.0:8082 \
+          --chdir /opt/nirikshak/web user_search:app
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
