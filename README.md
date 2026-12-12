@@ -206,5 +206,5 @@ To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 
 [MIT](LICENSE) © 2026 Venkata Sai Prasanna Manduva
 
-Graylog, Grafana, Prometheus, MongoDB and OpenSearch are trademarks of their respective owners. This project is not
-affiliated with or endorsed by any of them.
+Graylog, Grafana, Prometheus, MongoDB and OpenSearch are trademarks of their
+respective owners. This project is not affiliated with or endorsed by any of them.
