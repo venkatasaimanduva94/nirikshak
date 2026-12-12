@@ -2,17 +2,19 @@
 
 *Nirikshak (निरीक्षक): "inspector, observer" in Hindi and Sanskrit.*
 
-**A complete, self-hosted log collection, security alerting and monitoring
-stack for small and mid-sized Windows + FortiGate networks, installed with one
+**A self-hosted SIEM for small and mid-sized networks, installed with one
 script.**
 
-It combines Graylog, Grafana and Prometheus with a ready-made preset of
-parsing rules, security alerts and dashboards. It keeps every log in a
-plain-file archive on your NAS until you delete it.
+Nirikshak collects logs from your domain controllers, servers, firewall,
+switches and storage. It turns them into searchable security events, emails
+you when something suspicious happens, and keeps every raw log in an archive
+on your NAS until you delete it.
 
-It was built and run in production at a ~100-seat creative studio: Active
-Directory, FortiGate, Cisco/Arista switches, QNAP and TrueNAS storage. The
-alerts and dashboards come from real incidents, not a vendor checklist.
+It is built on Graylog, with Grafana and Prometheus for dashboards. It comes
+with a ready-made detection preset: parsing rules, 16–17 security alerts and
+investigation dashboards. It was built and run in production on an Active
+Directory network, and the alerts come from real incidents, not a vendor
+checklist.
 
 ```bash
 git clone https://github.com/venkatasaimanduva94/nirikshak.git
@@ -22,51 +24,51 @@ sudo ./install.sh
 
 ---
 
-## What you get
+## SIEM capabilities
 
-| Area | What it does |
+| Capability | What it does |
 |---|---|
-| **Collection** | rsyslog receives syslog on UDP/TCP 514 from every device. It writes one file per device per day to your NAS (`ARCHIVE_DIR/<host>/<date>.log`) and forwards a copy to Graylog. The files are compressed daily and **never deleted automatically**. |
-| **Parsing** | Graylog pipeline rules for Windows events (NXLog JSON), FortiGate key=value logs and Cisco/Arista switch messages. They also fix the FortiGate `level` field clash that otherwise silently stops indexing. |
-| **Security alerts** | 16–17 email alerts. See the [alert list](#security-alerts). |
-| **Dashboards** | 10 Graylog dashboards and 7 Grafana dashboards: overview, security, firewall/WAN/SD-WAN/VPN, switches, Windows servers, asset inventory, and per-machine Windows health. |
-| **Monitoring** | Prometheus with SNMP (switches, FortiGate, NAS), windows_exporter (rolled out by GPO, machines found automatically) and the FortiGate REST API (WAN links, VPN, licences). |
-| **File audit** | Pulls TrueNAS SMB audit records over the API every 15 minutes: who read, wrote, deleted, renamed or changed permissions on which file. Nothing is sent over syslog, so the network is never flooded. |
-| **Cloud collectors** | FortiClient EMS Cloud (endpoint events and inventory) and ShotGrid / Flow Production Tracking (production database changes). |
-| **Web tools** | Event log viewer, a TV wall status page, and a "what did this user do" search across all archives. |
-| **Safety nets** | A disk guard so OpenSearch never goes read-only, an archive mount check, a root disk warning email, and a health check that tests every alert query. |
+| **Detection and alerting** | 16–17 email alerts covering brute force, privileged group changes, account and policy changes, server logons, out-of-hours access, unexpected RDP to domain controllers, log clearing and firewall/VPN login attacks. See [the alert list](#security-alerts). |
+| **Log collection** | rsyslog receives syslog on UDP/TCP 514 from every device. It writes one file per device per day to your NAS (`ARCHIVE_DIR/<host>/<date>.log`) and forwards a copy to Graylog. |
+| **Normalisation** | Graylog pipeline rules turn raw logs into fields. They cover Windows Security events (NXLog JSON: `EventID`, `TargetUserName`, `IpAddress`, `LogonType` …), key=value firewall logs and switch syslog. They also fix a common firewall `level` field clash that silently stops indexing. |
+| **Investigation** | 10 Graylog dashboards (security overview, logons and accounts, admin and audit changes, firewall and remote access, threats, Windows fleet, logging health). There is also `nirikshak-who-was-on`, which shows who was logged on to a server at a given moment, straight from the archive. |
+| **Retention and evidence** | Raw logs are compressed daily and **never deleted automatically**. Index retention defaults to 10 years. A disk guard stops the search index from going read-only. |
+| **File access auditing** | Pulls TrueNAS SMB audit records over the API every 15 minutes: who read, wrote, deleted, renamed or changed permissions on which file. Nothing goes over syslog, so the network is never flooded. |
+| **Cloud audit trails** | Collectors for an endpoint-security cloud (EMS: endpoint events and inventory) and ShotGrid / Flow Production Tracking (production database changes). |
+| **Health monitoring** | Grafana and Prometheus with SNMP (switches, firewall, NAS), windows_exporter (rolled out by GPO, machines found automatically) and the firewall's REST API (WAN links, VPN, licences). |
+| **Analyst tools** | A web log viewer, a TV wall status page, and a "what did this user do" search across all archives. |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     subgraph Sources
-        FG[FortiGate]
+        FW[Firewall]
         SW[Switches]
         WIN[Windows DCs / servers / PCs<br/>NXLog]
         LNX[Linux hosts]
         NAS[NAS appliances]
     end
-    subgraph LS[Log server - Ubuntu]
+    subgraph LS[Nirikshak server - Ubuntu]
         RS[rsyslog :514]
-        GL[Graylog 7.1<br/>pipeline + alerts]
+        GL[Graylog 7.1<br/>parsing + detection]
         DN[(Data Node<br/>OpenSearch)]
         PR[Prometheus]
         GF[Grafana :3000]
         COL[Collectors<br/>TrueNAS / EMS / ShotGrid]
-        WEB[Web tools :8080-8082]
+        WEB[Analyst tools :8080-8082]
     end
     ARC[(NAS archive<br/>ARCHIVE_DIR)]
     MAIL[Mail relay]
 
-    FG & SW & WIN & LNX & NAS -->|syslog| RS
+    FW & SW & WIN & LNX & NAS -->|syslog| RS
     RS -->|daily files| ARC
     RS -->|UDP 5140| GL
     GL --> DN
     GL -->|alerts| MAIL
     COL -->|NDJSON / daily logs| ARC
     COL -->|GELF 12201| GL
-    PR -->|SNMP / windows_exporter / FortiGate API| Sources
+    PR -->|SNMP / windows_exporter / firewall API| Sources
     GF --> PR
     GF -->|search API| GL
     WEB --> ARC
@@ -117,14 +119,14 @@ sudo ./install.sh --dry-run                          # show every step, change n
 |---|---|
 | `base` | rsyslog receiver, NAS archive, daily compression, mount check, disk warning |
 | `graylog` | MongoDB 8, Graylog 7.1 server + data node, then the preset (inputs, pipeline, alerts, dashboards, retention, disk guard) |
-| `grafana` | Grafana, Prometheus, node/SNMP exporters, FortiGate API exporter, Windows discovery, dashboards |
-| `collectors` | TrueNAS audit, FortiClient EMS Cloud and ShotGrid collectors. Each stays off until it is configured. |
+| `grafana` | Grafana, Prometheus, node/SNMP exporters, firewall API exporter, Windows discovery, dashboards |
+| `collectors` | TrueNAS file audit, EMS Cloud and ShotGrid collectors. Each stays off until it is configured. |
 | `web` | Log viewer (:8080), TV dashboard (:8081), user search (:8082) |
 | `tools` | `nirikshak-who-was-on`, `nirikshak-move-to-nas`, and the Windows/Linux client scripts |
 
 ## Security alerts
 
-All alerts email `ALERT_TO`. Each has a grace period per user or host, so one noisy account cannot flood your inbox.
+These are the detection rules. All alerts email `ALERT_TO`. Each has a grace period per user or host, so one noisy account cannot flood your inbox.
 
 | Alert | Fires on |
 |---|---|
@@ -142,7 +144,7 @@ All alerts email `ALERT_TO`. Each has a grace period per user or host, so one no
 | Group Policy Changed | 5136/5137/5141 on a GPO |
 | Admin Account Password Reset | 4724 on `ADMIN_ACCOUNTS` or service accounts |
 | RDP to DC from Unknown Machine | RDP to a DC from outside `ADMIN_SOURCES`. Only created when `ADMIN_SOURCES` is set. |
-| Firewall Admin Login Failed | FortiGate admin console login failures |
+| Firewall Admin Login Failed | Failed logins to the firewall's admin console |
 | VPN Login Failures | Repeated SSL VPN failures for one user (password spraying) |
 
 Details, test steps and email format: [docs/alerts.md](docs/alerts.md)
@@ -179,8 +181,8 @@ After you edit `/etc/nirikshak/nirikshak.conf`, run `sudo ./install.sh` again. I
 | [Configuration](docs/configuration.md) | Every setting in `nirikshak.conf` |
 | [Alerts](docs/alerts.md) | What each alert means and how to test it |
 | [Windows audit policy](docs/windows-audit-policy.md) | The GPO settings the alerts need |
-| [Clients](docs/clients.md) | NXLog for Windows, windows_exporter GPO, Linux, FortiGate, switches |
-| [Collectors](docs/collectors.md) | TrueNAS SMB audit, FortiClient EMS Cloud, ShotGrid |
+| [Clients](docs/clients.md) | NXLog for Windows, windows_exporter GPO, Linux, firewall, switches |
+| [Collectors](docs/collectors.md) | TrueNAS SMB audit, EMS Cloud, ShotGrid |
 | [Web tools](docs/web-tools.md) | Log viewer, TV dashboard, user search |
 | [Architecture](docs/architecture.md) | Data flow and design decisions |
 | [Troubleshooting](docs/troubleshooting.md) | Problems hit in production and their fixes |
@@ -204,6 +206,6 @@ To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 
 [MIT](LICENSE) © 2026 Venkata Sai Prasanna Manduva
 
-Graylog, Grafana, Prometheus, MongoDB, OpenSearch, FortiGate, TrueNAS and
-ShotGrid are trademarks of their respective owners. This project is not
+Graylog, Grafana, Prometheus, MongoDB, OpenSearch, TrueNAS and ShotGrid
+are trademarks of their respective owners. This project is not
 affiliated with or endorsed by any of them.
